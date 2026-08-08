@@ -1,0 +1,16 @@
+app ShellNameScript
+description "A shell script written in bash to print a name"
+version "0.0.1"
+
+feature PrintName
+  description "This feature prints a name"
+
+  params
+    param Name
+      type string
+      required true
+
+  actions
+    action "Validate name exists"
+    action "Validate name is a valid string"
+    action "Print the provided name to stdout"

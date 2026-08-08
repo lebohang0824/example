@@ -1,0 +1,17 @@
+app RandomNumber
+description "Random number generator using javascript"
+
+endpoint GenerateRandomNumber
+  description "Generates a random number"
+  route "/api/random"
+  method "GET"
+  version "0.0.1"
+
+  responses
+    response RandomNumberResponse
+      field number
+        type number
+
+  returns
+    return 200 RandomNumberResponse
+    return 500 "Generation failed"
