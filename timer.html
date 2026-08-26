@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Timer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #15130F;
+    --panel: #1E1B15;
+    --panel-edge: #2B2620;
+    --brass: #C9A227;
+    --brass-hi: #EBCE6E;
+    --ink: #ECE7D8;
+    --muted: #8B8371;
+    --ring: #35301F;
+  }
+  *{ box-sizing: border-box; }
+  html,body{
+    margin:0; padding:0; height:100%;
+    background: radial-gradient(ellipse at 50% 20%, #201C15 0%, var(--bg) 60%);
+    color: var(--ink);
+    font-family: 'Space Mono', monospace;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .device{
+    width: min(420px, 88vw);
+    background: linear-gradient(180deg, var(--panel), #191610);
+    border: 1px solid var(--panel-edge);
+    border-radius: 18px;
+    padding: 36px 30px 32px;
+    box-shadow:
+      0 30px 60px -20px rgba(0,0,0,0.7),
+      inset 0 1px 0 rgba(255,255,255,0.04);
+    position: relative;
+  }
+  .eyebrow{
+    font-family: 'Oswald', sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.35em;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    margin-bottom: 26px;
+    text-transform: uppercase;
+  }
+  .eyebrow span{ color: var(--brass); }
+
+  .bezel{
+    position: relative;
+    width: 260px;
+    height: 260px;
+    margin: 0 auto 30px;
+    border-radius: 50%;
+    background:
+      repeating-conic-gradient(from 0deg, var(--ring) 0deg 1.2deg, transparent 1.2deg 6deg);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .bezel::before{
+    content:"";
+    position:absolute;
+    inset: 14px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 32%, #241F16 0%, #17140E 70%);
+    border: 1px solid rgba(201,162,39,0.15);
+    box-shadow: inset 0 4px 18px rgba(0,0,0,0.65);
+  }
+  .readout{
+    position: relative;
+    z-index: 2;
+    text-align: center;
+  }
+  .digits{
+    font-size: 46px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+    text-shadow: 0 0 18px rgba(235,206,110,0.15);
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, transparent 49%, rgba(0,0,0,0.35) 50%, transparent 51%);
+    background-size: 100% 12px;
+  }
+  .tenths{ color: var(--brass); font-size: 26px; }
+  .state{
+    margin-top: 6px;
+    font-family: 'Oswald', sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .state.is-running{ color: var(--brass-hi); }
+
+  button.start{
+    display:block;
+    margin: 0 auto;
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    background: radial-gradient(circle at 35% 30%, var(--brass-hi), var(--brass) 55%, #8A6B15 100%);
+    box-shadow:
+      0 10px 24px -8px rgba(201,162,39,0.5),
+      inset 0 2px 3px rgba(255,255,255,0.5),
+      inset 0 -6px 10px rgba(0,0,0,0.35);
+    font-family: 'Oswald', sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #211A08;
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+  }
+  button.start:active{
+    transform: translateY(2px) scale(0.98);
+    box-shadow:
+      0 6px 14px -6px rgba(201,162,39,0.5),
+      inset 0 2px 3px rgba(255,255,255,0.4),
+      inset 0 -4px 8px rgba(0,0,0,0.4);
+  }
+  button.start:focus-visible{
+    outline: 2px solid var(--brass-hi);
+    outline-offset: 4px;
+  }
+
+  .hint{
+    text-align:center;
+    margin-top: 22px;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+  .hint b{ color: var(--ink); font-weight: 700; }
+
+  @media (prefers-reduced-motion: reduce){
+    button.start{ transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="device">
+  <div class="eyebrow">Chrono<span>meter</span></div>
+
+  <div class="bezel">
+    <div class="readout">
+      <div class="digits" id="digits">00:00<span class="tenths">.0</span></div>
+      <div class="state" id="state">Ready</div>
+    </div>
+  </div>
+
+  <button class="start" id="startBtn" aria-label="Start timer, click again to restart, double-click to stop">
+    Start
+  </button>
+
+  <div class="hint">
+    <b>Click</b> to start — click again to reset to 0 while running.<br>
+    <b>Double-click</b> to stop.
+  </div>
+</div>
+
+<script>
+  const digitsEl = document.getElementById('digits');
+  const stateEl = document.getElementById('state');
+  const btn = document.getElementById('startBtn');
+
+  let running = false;
+  let startTime = 0;
+  let elapsed = 0;
+  let rafId = null;
+  let clickTimer = null;
+
+  function format(ms){
+    const totalTenths = Math.floor(ms / 100);
+    const tenths = totalTenths % 10;
+    const totalSeconds = Math.floor(ms / 1000);
+    const seconds = totalSeconds % 60;
+    const minutes = Math.floor(totalSeconds / 60);
+    const pad = n => String(n).padStart(2, '0');
+    return { main: `${pad(minutes)}:${pad(seconds)}`, tenths };
+  }
+
+  function render(){
+    const { main, tenths } = format(elapsed);
+    digitsEl.innerHTML = `${main}<span class="tenths">.${tenths}</span>`;
+  }
+
+  function tick(){
+    elapsed = performance.now() - startTime;
+    render();
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function startCounting(){
+    running = true;
+    elapsed = 0;
+    startTime = performance.now();
+    render();
+    stateEl.textContent = 'Running';
+    stateEl.classList.add('is-running');
+    btn.textContent = 'Restart';
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function resetWhileRunning(){
+    // enforce: reset the counter to 0 if the timer is running
+    startTime = performance.now();
+    elapsed = 0;
+    render();
+  }
+
+  function stopCounting(){
+    running = false;
+    cancelAnimationFrame(rafId);
+    stateEl.textContent = 'Stopped';
+    stateEl.classList.remove('is-running');
+    btn.textContent = 'Start';
+  }
+
+  // Distinguish single click vs double click so a single click's
+  // reset action doesn't fire right before the stop action.
+  btn.addEventListener('click', () => {
+    if (clickTimer) return; // a second click within the window means dblclick is coming
+    clickTimer = setTimeout(() => {
+      clickTimer = null;
+      if (running) {
+        resetWhileRunning();
+      } else {
+        startCounting();
+      }
+    }, 220);
+  });
+
+  btn.addEventListener('dblclick', () => {
+    clearTimeout(clickTimer);
+    clickTimer = null;
+    if (running) {
+      stopCounting();
+    }
+  });
+
+  render();
+</script>
+
+</body>
+</html>
